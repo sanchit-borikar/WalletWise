@@ -32,6 +32,8 @@ yarn-error.*
 
 # local env files
 .env
+.env.*
+!.env.example
 .env*.local
 
 # typescript
@@ -48,6 +50,9 @@ server/node_modules/
 server/.chroma/
 server/.cache/
 server/.venv/
+server/.env
+server/.env.*
+!server/.env.example
 
 # Vercel (build output and CLI project link)
 .vercel/

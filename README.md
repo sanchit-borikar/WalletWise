@@ -1,65 +1,91 @@
 # WalletWise
 
-WalletWise is an intelligent, React Native / Expo mobile application designed to optimize your credit card rewards. Using an on-device recommendation engine built on open data for 280 Indian cards, and location-based mapping (via Mapbox), WalletWise recommends the best card to use for any given purchase based on your specific location or merchant category, maximizing your cashback and points.
+**Compare card rewards against a purchase, fees, and your own wallet.**
 
-## Features
+[![CI](https://github.com/sanchit-borikar/WalletWise/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/sanchit-borikar/WalletWise/actions/workflows/ci.yml)
+[![License](https://img.shields.io/github/license/sanchit-borikar/WalletWise)](LICENSE)
+[![Top language](https://img.shields.io/github/languages/top/sanchit-borikar/WalletWise)](https://github.com/sanchit-borikar/WalletWise)
+[![Last commit](https://img.shields.io/github/last-commit/sanchit-borikar/WalletWise)](https://github.com/sanchit-borikar/WalletWise/commits/main)
 
-- 📍 **Location-Based Recommendations:** Identifies nearby merchants using Mapbox and suggests the best card for maximum rewards.
-- 💳 **Card Wallet:** Add and manage your credit cards, tracking individual benefits and reward categories.
-- 🤖 **Aura Assistant:** Answers which card to use, how to use points, whether a new card is worth it, and how cards work. Runs on the device using the WalletWise engine; no API key needed.
-- 🧭 **Find My Card:** Picks the best one or two cards for your spending after fees, or tells you none is worth it.
-- ✈️ **Trip Planner:** Check fares on Skyscanner, then compare paying cash with your best card versus using points.
-- 📚 **Learn Hub:** Curated topics and educational materials on travel miles, lounge access, credit scores, and more.
-- 🎨 **Premium UI/UX:** Built with a modern, dark-themed, glassmorphic aesthetic using React Native Reanimated.
+WalletWise is a React Native app for Indian credit card users. Its TypeScript engine ranks cards from a local catalogue and supports wallet, budget, purchase, and trip-planning flows. An optional Aura service adds an assistant; the core app can use its local engine without that service.
 
-## Prerequisites
+> **Status:** Personal project. This repository does not include a public hosted demo. Map and assistant features need their documented configuration.
 
-- [Node.js](https://nodejs.org/en/) (v18 or higher recommended)
-- [npm](https://www.npmjs.com/) or [yarn](https://yarnpkg.com/) or [bun](https://bun.sh/)
-- [Expo CLI](https://docs.expo.dev/get-started/installation/) (`npm install -g expo-cli`)
-- A [Mapbox Access Token](https://docs.mapbox.com/help/getting-started/access-tokens/) for maps and location search.
+## What it does
 
-## Setup Instructions
+- Keeps a local wallet of cards and their reward details.
+- Ranks eligible cards for a purchase using category, merchant, and fee information.
+- Includes screens for budgets, card discovery, missed rewards, trips, learning topics, and location search.
+- Provides an optional Node.js Aura API with a Groq-backed assistant and a local document index.
 
-1. **Clone the repository:**
-   ```bash
-   git clone https://github.com/sanchit-borikar/WalletWise.git
-   cd WalletWise
-   ```
+## Architecture
 
-2. **Install dependencies:**
-   ```bash
-   npm install
-   ```
+```mermaid
+flowchart LR
+  Person[Person] --> App[Expo / React Native app]
+  App --> Engine[Local TypeScript engine]
+  Engine --> Catalog[Card catalogue and reward rules]
+  App --> Map[Location search service]
+  App -. optional .-> Aura[Node.js Aura API]
+  Aura --> LLM[Groq tool-calling model]
+  Aura --> Index[Local card-document index]
+```
 
-3. **Configure Environment Variables:**
-   - Copy the `.env.example` file to create a new `.env` file:
-     ```bash
-     cp .env.example .env
-     ```
-   - Open the `.env` file and replace the placeholder values with your actual API keys:
-     ```env
-     EXPO_PUBLIC_MAPBOX_TOKEN=your_mapbox_token_here
-     ```
+The main app and ranking rules live in `src/`; the optional assistant service lives in `server/`. Map search uses the Mapbox token configured for the app.
 
-4. **Run the App:**
-   ```bash
-   npx expo start
-   ```
-   - Press `i` to open in an iOS simulator (Requires a Mac).
-   - Press `a` to open in an Android emulator (Requires Android Studio).
-   - Or, scan the QR code using the **Expo Go** app on your physical device.
+## Run locally
 
-## Technologies Used
+Requirements: Node.js and npm. Install the dependencies from the repository root:
 
-- React Native & Expo
-- Expo Router (File-based navigation)
-- React Native Reanimated (Fluid animations and gestures)
-- React Native Maps & Mapbox (Geospatial data and map rendering)
-- Zustand (Global state management)
-- WalletWise engine (src/engine): card ranking, wallet optimiser, redemption and trip planning
-- Card data: CardAdvisor open data (cardadvisor.in/data), CC BY 4.0
+```sh
+git clone https://github.com/sanchit-borikar/WalletWise.git
+cd WalletWise
+npm ci
+cp .env.example .env
+npm run start:expo
+```
 
-## Contributing
+Set `EXPO_PUBLIC_MAPBOX_TOKEN` in `.env` for map search. Expo substitutes `EXPO_PUBLIC_*` values into the app bundle; never put private credentials in those variables.
 
-Contributions, issues, and feature requests are welcome! Feel free to check the [issues page](https://github.com/sanchit-borikar/WalletWise/issues).
+To start the optional assistant service, follow [the server setup guide](server/README.md) and set its server-only values in `server/.env`. Do not copy server credentials into the mobile app's `.env`.
+
+## Checks
+
+```sh
+npm run lint
+npm test
+```
+
+The tests cover the local TypeScript engine and server safety behavior. The GitHub Actions workflow runs lint and tests on pushes and pull requests.
+
+## Screenshots
+
+<!-- Replace these paths with real captures before publishing. -->
+
+![WalletWise home screen](docs/screenshots/walletwise-home.png)
+<!-- Capture: Android emulator, 390x844 viewport, home tab showing the recommendation entry point; use the bundled sample data, no personal card data. -->
+
+![WalletWise recommendation](docs/screenshots/walletwise-recommendation.png)
+<!-- Capture: enter a sample merchant/category and show the ranked card result plus the fee/reward explanation. Blur any personal or account information. -->
+
+## Engineering notes
+
+The repository contains local ranking logic alongside an optional LLM-backed service. That split keeps the core decision path available without a model call, while the assistant has a separate server configuration.
+
+**Personalize before publishing:** add one concrete challenge you personally solved and what you learned from it. The code alone cannot establish your individual learning story.
+
+## Roadmap
+
+- Add a reproducible demo dataset and screenshots that do not contain personal data.
+- Add an end-to-end test for a card recommendation flow.
+- Document how catalogue data is refreshed and reviewed.
+- Publish the optional Aura service only after its environment variables and deployment limits are documented.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
+
+## Links
+
+- [Source code](https://github.com/sanchit-borikar/WalletWise)
+- [Issues](https://github.com/sanchit-borikar/WalletWise/issues)
